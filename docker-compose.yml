@@ -1,0 +1,60 @@
+version: "3.11"
+
+# ---------------------------------------------------------------------------
+# Services
+# ---------------------------------------------------------------------------
+
+services:
+  # -- PostgreSQL (production-style local dev) --------------------------------
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-digest_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-digest_pass}
+      POSTGRES_DB: ${DB_NAME:-digest_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -- Application ------------------------------------------------------------
+  app:
+    build: .
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Mount source for hot-reload during development
+      - .:/app
+    environment:
+      # Override DATABASE_URL to point at the compose postgres instance
+      # (only when using the db service; comment out for Supabase)
+      DATABASE_URL: postgresql://${DB_USER:-digest_user}:${DB_PASSWORD:-digest_pass}@db:5432/${DB_NAME:-digest_db}
+
+  # -- Migrations (runs once, then exits) -------------------------------------
+  migrate:
+    build: .
+    entrypoint: ["alembic", "upgrade", "head"]
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-digest_user}:${DB_PASSWORD:-digest_pass}@db:5432/${DB_NAME:-digest_db}
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+
+volumes:
+  pgdata:

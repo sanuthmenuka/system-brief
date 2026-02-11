@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs-article-digest"
+version = "0.1.0"
+description = "Discover, score, and deliver curated CS/system-design articles via WhatsApp"
+requires-python = ">=3.11"
+dependencies = [
+    # Web framework
+    "fastapi>=0.109",
+    "uvicorn[standard]>=0.27",
+
+    # Database
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",          # Postgres async driver
+    "aiosqlite>=0.19",        # SQLite async driver
+    "alembic>=1.13",
+
+    # Config
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "python-dotenv>=1.0",
+
+    # Content acquisition
+    "feedparser>=6.0",
+    "trafilatura>=1.8",
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "tavily-python>=0.3.0",
+
+    # Scheduling
+    "APScheduler>=3.10",
+
+    # Twilio
+    # (using raw httpx calls; no twilio SDK dependency to keep it lightweight)
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.3",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "httpx[http2]>=0.27",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
